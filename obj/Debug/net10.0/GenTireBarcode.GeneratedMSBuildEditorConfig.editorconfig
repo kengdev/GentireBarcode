@@ -1,0 +1,96 @@
+is_global = true
+build_property.TargetFramework = net10.0
+build_property.TargetFramework = net10.0
+build_property.TargetPlatformMinVersion = 
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v10.0
+build_property.EntryPointFilePath = 
+build_property.RootNamespace = GenTireBarcode
+build_property.RootNamespace = GenTireBarcode
+build_property.ProjectDir = D:\Job\Coding\Net Core\Net 10.0\GoodTire\GenTireBarcode\GenTireBarcode\GenTireBarcode\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 10.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = D:\Job\Coding\Net Core\Net 10.0\GoodTire\GenTireBarcode\GenTireBarcode\GenTireBarcode
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 10.0
+build_property.EnableCodeStyleSeverity = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/BarcodeUpload/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQmFyY29kZVVwbG9hZFxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/Home/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/Home/Privacy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/ScanIn/Create.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2NhbkluXENyZWF0ZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/ScanIn/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2NhbkluXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/ScanIn/Scan.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2NhbkluXFNjYW4uY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/ScanOut/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2Nhbk91dFxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/ScanOut/Scan.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2Nhbk91dFxTY2FuLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/Shared/Error.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/Shared/_ValidationScriptsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/SKU/Create.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU0tVXENyZWF0ZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/SKU/Edit.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU0tVXEVkaXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/SKU/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU0tVXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/Job/Coding/Net Core/Net 10.0/GoodTire/GenTireBarcode/GenTireBarcode/GenTireBarcode/Views/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = b-u5178wk8rc

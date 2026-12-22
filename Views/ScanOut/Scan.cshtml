@@ -1,0 +1,492 @@
+﻿@using System.Linq
+@model GenTireBarcode.Models.ScanOutPageViewModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    ViewData["Title"] = "Scan OUT - จ่ายยางออกจากคลัง";
+    ViewData["ActiveMenu"] = "ScanOut";
+
+    var isOpen = Model.DocumentId.HasValue && Model.Status == "DRAFT";
+    var latest = Model.Recent.FirstOrDefault();
+
+    var statusText = Model.Status switch
+    {
+        "DRAFT" => "กำลังสแกน",
+        "POSTED" => "ปิดเอกสารแล้ว",
+        "CANCELLED" => "ยกเลิกแล้ว",
+        _ => Model.DocumentId.HasValue ? Model.Status : "ยังไม่ได้เปิดใบ"
+    };
+}
+
+@section Styles {
+    <style>
+        .style-scanout {
+            border-radius: 5px !important;
+            border: 1px solid #ccc;
+            padding: 10px 7px 7px 15px;
+            margin-top: 5px;
+        }
+
+        .scanout-left-wrapper {
+            padding-right: 5px !important;
+        }
+
+        .scanout-right-wrapper {
+            padding-left: 0 !important;
+        }
+
+        .scanStatus {
+            background: #f0da5a;
+            color: #892f10;
+            padding: 7px;
+            border-radius: 10px !important;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .itemCount {
+            color: green;
+            font-size: 48px;
+            font-weight: 900;
+        }
+
+        .itemUnit {
+            padding-left: 10px;
+            color: green;
+            font-size: 30px;
+            font-weight: 500;
+        }
+
+        .breakLine {
+            height: 73px;
+            border-left: 1px solid #ccc;
+            display: inline-block;
+        }
+
+        .grid-scan {
+            display: inline-block;
+            width: 100%;
+            padding-right: 10px;
+        }
+
+        .grid-scan-status {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px 20px 5px;
+            margin-bottom: 6px;
+            border: 1px solid #75e202;
+            border-radius: 3px !important;
+            background-color: #dfffbf;
+        }
+
+            .grid-scan-status[hidden] {
+                display: none;
+            }
+
+        .item-scan-status {
+            flex: 0 0 40px;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            border-radius: 50% !important;
+            background-color: green;
+            color: white;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        .item-scan-value {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+            .item-scan-value .id {
+                font-size: 22px;
+                font-weight: 900;
+            }
+
+            .item-scan-value .ref {
+                color: #777;
+                font-weight:700;
+                font-size: 14px;
+            }
+
+        .scan-out-items-scroll {
+            max-height: 360px;
+            overflow: auto;
+        }
+
+            .scan-out-items-scroll > .table {
+                margin-bottom: 0;
+            }
+
+                .scan-out-items-scroll > .table > thead > tr > th {
+                    position: sticky;
+                    top: 0;
+                    z-index: 1;
+                    background-color: #f5f5f5;
+                }
+
+        #scan-out-feedback {
+            margin: 8px 0 0;
+        }
+
+        #scan-out-finish-form {
+            margin-top: 12px;
+        }
+    </style>
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">หน้าหลัก</a>
+            <i class="fa fa-circle" aria-hidden="true"></i>
+        </li>
+        <li><span>ตัดออกจากคลัง</span></li>
+    </ul>
+</div>
+
+<h1 class="page-title">
+    <i class="fad fa-barcode-scan" aria-hidden="true"></i>
+    Scan OUT - ยิงยางออกจากคลัง
+</h1>
+
+@if (!Model.DocumentId.HasValue)
+{
+    @if (Model.Error is string pageError)
+    {
+        <p class="text-danger" role="alert">@pageError</p>
+    }
+    @if (TempData["ScanOutError"] is string openError)
+    {
+        <p class="text-danger" role="alert">@openError</p>
+    }
+}
+
+
+<div class="row">
+    <div class="col-md-7 scanout-left-wrapper">
+        <div class="style-scanout">
+            @if (!Model.DocumentId.HasValue)
+            {
+                <form asp-controller="ScanOut" asp-action="Create" method="post" asp-antiforgery="true">
+                    <div class="form-group" style="padding-bottom:8px;">
+                        <label for="referenceNo">เลขอ้างอิง (ไม่บังคับ)</label>
+                        <div class="input-group input-group-lg">
+                            <input id="referenceNo" name="referenceNo" type="text" class="form-control" placeholder="เช่น DO / ใบเบิก / เลขงาน" />
+                            <span class="input-group-btn">
+                                <button class="btn blue" type="submit">
+                                    <i class="fad fa-layer-plus" aria-hidden="true"></i>
+                                    เปิดเอกสาร Scan OUT
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="row">
+                    <div class="col-md-6 col-lg-6">
+                        <p><strong>เอกสารจ่ายออก</strong> @Model.DocumentNo</p>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.ReferenceNo))
+                    {
+                        <div class="col-md-6 col-lg-6">
+                            <p><strong>เลขอ้างอิง</strong> @Model.ReferenceNo</p>
+                        </div>
+                    }
+                </div>
+                
+                <a asp-controller="ScanOut" asp-action="Index"
+                   class="btn btn-sm btn-default">กลับรายการเอกสาร</a>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-5 scanout-right-wrapper">
+        <div class="style-scanout">
+            <div class="row">
+                <div class="col-md-5">
+                    <div>สถานะ</div>
+                    <div class="scanStatus">@statusText</div>
+                </div>
+                <div class="col-md-1 hidden-xs hidden-sm text-center">
+                    <div class="breakLine"></div>
+                </div>
+                <div class="col-md-6 ">
+                    <div>จ่ายออกแล้ว</div>
+                    <span id="scan-out-count" class="itemCount">@Model.Count</span>
+                    <span class="itemUnit">เส้น</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@if (Model.DocumentId.HasValue)
+{
+    var documentError = Model.Error ?? (TempData["ScanOutError"] as string);
+    var documentSuccess = TempData["ScanOutSuccess"] as string;
+    var latestDetail = string.IsNullOrWhiteSpace(latest?.Description)
+        ? latest?.ProductCode
+        : latest?.Description;
+
+    <div class="row">
+        <div class="col-md-7 scanout-left-wrapper">
+            <div class="style-scanout">
+                @if (isOpen)
+                {
+                    <form id="scan-out-form" asp-controller="ScanOut"
+                          asp-action="Scan" method="post" asp-antiforgery="true">
+                        <input type="hidden" name="documentId" value="@Model.DocumentId" />
+
+                        <div class="form-group">
+                            <label for="scan-out-barcode" class="bold">
+                                <i class="fad fa-barcode-read font-blue" aria-hidden="true"></i>
+                                บาร์โค้ด
+                            </label>
+
+                            <div class="input-group input-group-sm">
+                                <input id="scan-out-barcode" name="barcode" type="text"
+                                       class="form-control" autocomplete="off"
+                                       placeholder="ยิงบาร์โค้ดหรือพิมพ์"
+                                       required autofocus />
+                                <span class="input-group-btn">
+                                    <button id="scan-out-submit" class="btn blue" type="submit">
+                                        บันทึกสแกน
+                                    </button>
+                                </span>
+                            </div>
+                        </div>
+                    </form>
+
+                    <form id="scan-out-finish-form" asp-controller="ScanOut"
+                          asp-action="Finish" method="post" asp-antiforgery="true">
+                        <input type="hidden" name="documentId" value="@Model.DocumentId" />
+
+                        <button id="scan-out-finish" class="btn btn-sm btn-outline blue"
+                                type="submit" disabled="@(Model.Count == 0)">
+                            ปิดเอกสารจ่ายออก
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p>สถานะเอกสาร @statusText</p>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-5 scanout-right-wrapper">
+            <div class="style-scanout">
+
+                <div id="scan-out-latest-empty" hidden="@(latest is not null)" style="height:79px;">
+                    <h3 class="font-red bold">ยังไม่มีรายการจ่ายออก</h3>
+                </div>
+
+                <div id="scan-out-latest" class="grid-scan-status" hidden="@(latest is null)">
+                    <div class="item-scan-status">
+                        <i class="fa fa-check" aria-hidden="true"></i>
+                    </div>
+                    <div class="item-scan-value">
+                        <div>จ่ายออกล่าสุด</div>
+                        <div id="scan-out-latest-barcode" class="id">@(latest?.Barcode)</div>
+                        <div id="scan-out-latest-detail" class="ref">@latestDetail</div>
+                    </div>
+                </div>
+
+                <p id="scan-out-feedback" class="text-danger" role="status"
+                   hidden="@string.IsNullOrWhiteSpace(documentError)">@documentError</p>
+
+                @if (!string.IsNullOrWhiteSpace(documentSuccess))
+                {
+                    <p class="text-success" role="status">@documentSuccess</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.DocumentId.HasValue)
+    {
+        <div class="portlet light bordered style-scanout">
+            <div class="portlet-title">
+                <div class="caption">
+                    <span class="caption-subject bold">รายการที่สแกนออกแล้ว</span>
+                </div>
+            </div>
+
+            <div class="portlet-body table-responsive scan-out-items-scroll"
+                 tabindex="0" role="region" aria-label="รายการที่สแกนออกแล้ว">
+                <table class="table table-striped table-bordered">
+                    <thead>
+                        <tr>
+                            <th scope="col">บาร์โค้ด</th>
+                            <th scope="col">รหัสสินค้า</th>
+                            <th scope="col">รายละเอียด</th>
+                            <th scope="col">บริษัท</th>
+                            <th scope="col">เวลาสแกน</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scan-out-items">
+                        @if (!Model.Recent.Any())
+                        {
+                            <tr id="scan-out-items-empty">
+                                <td colspan="5" class="text-center text-muted">
+                                    ยังไม่มีรายการที่สแกนออก
+                                </td>
+                            </tr>
+                        }
+
+                        @foreach (var item in Model.Recent)
+                        {
+                            <tr>
+                                <td>@item.Barcode</td>
+                                <td>@(item.ProductCode ?? "-")</td>
+                                <td>@(item.Description ?? "-")</td>
+                                <td>@(item.CompanyName ?? "-")</td>
+                                <td>
+                                    @item.ScannedAt.ToString(
+                                            "dd/MM/yyyy HH:mm:ss",
+                                            System.Globalization.CultureInfo.InvariantCulture)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@section scripts {
+    <script>
+        (() => {
+            const form = document.getElementById('scan-out-form');
+            if (!form) return;
+
+            const barcode = document.getElementById('scan-out-barcode');
+            const submit = document.getElementById('scan-out-submit');
+            const finishForm = document.getElementById('scan-out-finish-form');
+            const finish = document.getElementById('scan-out-finish');
+            const count = document.getElementById('scan-out-count');
+            const latest = document.getElementById('scan-out-latest');
+            const latestEmpty = document.getElementById('scan-out-latest-empty');
+            const latestBarcode = document.getElementById('scan-out-latest-barcode');
+            const latestDetail = document.getElementById('scan-out-latest-detail');
+            const feedback = document.getElementById('scan-out-feedback');
+
+            const items = document.getElementById('scan-out-items');
+
+            function prependScannedItem(result) {
+                const date = typeof result.performedAt === 'string'
+                    ? result.performedAt.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})/)
+                    : null;
+                const scannedAt = date ? `${date[3]}/${date[2]}/${date[1]} ${date[4]}` : '-';
+                const row = items.insertRow(0);
+
+                for (const value of [
+                    result.barcode,
+                    result.productCode,
+                    result.description,
+                    result.companyName,
+                    scannedAt
+                ]) {
+                    row.insertCell().textContent = value || '-';
+                }
+
+                document.getElementById('scan-out-items-empty')?.remove();
+            }
+
+            let busy = false;
+            let reloadRequired = false;
+
+            function showFeedback(text) {
+                feedback.textContent = text;
+                feedback.hidden = false;
+            }
+
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (busy || reloadRequired) return;
+
+                barcode.value = barcode.value.trim();
+                if (!barcode.reportValidity()) return;
+
+                const body = new FormData(form);
+
+                busy = true;
+                barcode.readOnly = true;
+                submit.disabled = true;
+                finish.disabled = true;
+                feedback.hidden = true;
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body,
+                        headers: { Accept: 'application/json' }
+                    });
+
+                    const result = await response.json();
+
+                    if ((response.status === 400 || response.status === 409) &&
+                        result?.ok === false) {
+                        showFeedback(result.message || 'บันทึกสแกนไม่สำเร็จ');
+                        return;
+                    }
+
+                    if (!response.ok || result?.ok !== true) {
+                        throw new Error('Unable to verify scan result');
+                    }
+
+                    count.textContent = result.count;
+                    latestBarcode.textContent = result.barcode;
+                    latestDetail.textContent =
+                        result.description?.trim() || result.productCode || '';
+                    latestEmpty.hidden = true;
+                    latest.hidden = false;
+                    prependScannedItem(result);
+                    barcode.value = '';
+                } catch {
+                    reloadRequired = true;
+                    showFeedback(
+                        'ตรวจผลการสแกนไม่ได้ กรุณาโหลดหน้าใหม่เพื่อเช็กยอดก่อนยิงซ้ำ'
+                    );
+                } finally {
+                    busy = false;
+                    barcode.readOnly = reloadRequired;
+                    submit.disabled = reloadRequired;
+                    finish.disabled = reloadRequired || Number(count.textContent) === 0;
+
+                    if (!reloadRequired) {
+                        barcode.focus();
+                        barcode.select();
+                    }
+                }
+            });
+
+            finishForm.addEventListener('submit', event => {
+                if (busy || reloadRequired || finish.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (!window.confirm('ยืนยันปิดเอกสารจ่ายออก?')) {
+                    event.preventDefault();
+                    return;
+                }
+
+                busy = true;
+                barcode.readOnly = true;
+                submit.disabled = true;
+                finish.disabled = true;
+            });
+        })();
+    </script>
+}

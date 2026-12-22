@@ -1,0 +1,180 @@
+﻿@{
+    ViewData["Title"] = "ข้อมูลสินค้า";
+    ViewData["ActiveMenu"] = "SKU";
+}
+@section Styles {
+    <link href="~/assets/global/plugins/datatables/datatables.min.css" rel="stylesheet" type="text/css" />
+    <link href="~/assets/global/plugins/datatables/plugins/bootstrap/datatables.bootstrap.css" rel="stylesheet" type="text/css" />
+    <style>
+        .dataTables_filter {
+            display: none;
+        }
+
+        .dataTables_length {
+            /*display: none;*/
+        }
+
+
+        table.dataTable td{
+            font-size:12px;
+        }
+
+        .form-control {
+            height: 30px !important;
+            padding: 5px;
+            font-size: 13px !important;
+            font-weight: normal;
+        }
+    </style>
+}
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">หน้าหลัก</a>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>สินค้า</span>
+        </li>
+    </ul>
+</div>
+<br />
+<div class="row">
+    <div class="col-md-12 col-lg-12">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fad fa-list"></i>
+                    <span class="caption-subject bold uppercase"> รายการสินค้า </span>
+                </div>
+                <div class="actions">
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="row">
+                    <div class="col-md-6">
+                    </div>
+
+                    <div class="col-md-6">
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="sku-table" class="table table-striped table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>รหัส SKU</th>
+                                <th>รายละเอียดสินค้า</th>
+                                <th>แบรนด์</th>
+                                <th>ไซส์</th>
+                                <th>Pattern</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot>
+                            <tr role="row" class="heading">
+                                <th class="filter"><input type="text" class="form-control filterText" id="filterSkuCode"></th>
+                                <th class="filter"><input type="text" class="form-control filterText" id="filterProductName"></th>
+                                <th class="filter"><input type="text" class="form-control filterText" id="filterBrand"></th>
+                                <th class="filter"><input type="text" class="form-control filterText" id="filterSize"></th>
+                                <th class="filter"><input type="text" class="form-control filterText" id="filterPattern"></th>
+                                <th class="filter"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/assets/global/scripts/datatable.js" type="text/javascript"></script>
+    <script src="~/assets/global/plugins/datatables/datatables.min.js" type="text/javascript"></script>
+    <script src="~/assets/global/plugins/datatables/plugins/bootstrap/datatables.bootstrap.js" type="text/javascript"></script>
+    <script>
+        (function($) {
+            var oTable = $('#sku-table').DataTable({
+                "processing": true,
+                "serverSide": true,
+                "iDisplayLength": 10,
+                "scrollCollapse": false,
+                "order": [[0, "asc"]],
+                "sAjaxSource": "/sku/showlistasync",
+                "fnServerParams": function(aoData) {
+                    aoData.push({ "name": "filterSkuCode", "value": $("#filterSkuCode").val() });
+                    aoData.push({ "name": "filterProductName", "value": $("#filterProductName").val() });
+                    aoData.push({ "name": "filterBrand", "value": $("#filterBrand").val() });
+                    aoData.push({ "name": "filterSize", "value": $("#filterSize").val() });
+                    aoData.push({ "name": "filterPattern", "value": $("#filterPattern").val() });
+                },
+                "fnRowCallback": function(row, aData, index) {
+                    if (!aData.isActived)
+                        $(row).addClass('inactive');
+                },
+                "oLanguage": {
+                    "sInfoFiltered": " ",
+                    "sInfo": "แสดงจำนวน _START_ to _END_ รายการ (ทั้งหมด _TOTAL_ รายการ)",
+                    "sSearch": "ค้นหา : ",
+                    "sLengthMenu": 'แสดงจำนวน <select class="form-control">' +
+                        '<option value="10" selected>10</option>' +
+                        '<option value="20">20</option>' +
+                        '<option value="30">30</option>' +
+                        '<option value="40">40</option>' +
+                        '<option value="50">50</option>' +
+                        '<option value="100">100</option>' +
+                        '</select> รายการ'
+                },
+                "columnDefs": [
+                    { className: "code-td text-center", targets: 0 },
+                    { className: "name-td", targets: 1 },
+                    { className: "brand-td text-center", targets: 2 },
+                    { className: "size-td text-center", targets: 3 },
+                    { className: "pattern-td text-center", targets: 4 },
+                    { className: "action-td text-center", targets: 5 }
+                ],
+                "columns":
+                    [
+                        { "data": "skuCode" },
+                        { "data": "productName" },
+                        { "data": "brandName" },
+                        { "data": "tireSize" },
+                        { "data": "pattern" },
+                        {
+                            "data": "skuId", "orderable": false, "render": function(data, type, row) {
+                                var modify =
+                                    `<a class="table-link font-blue" href="/sku/edit/${encodeURIComponent(data)}" data-title="แก้ไขข้อมูล"  data-toggle="tooltip" data-trigger="hover"><i class="fad fa-pencil-alt"></i></a>`;
+                                var remove =
+                                    '<a class="table-link font-red" href="javascript:;" data-title="ลบข้อมูล"  data-toggle="tooltip" data-trigger="hover" onclick="setDisabled(\'' + data + '\')"><i class="fad fa-trash-alt"></i></a>';
+                                var active =
+                                    '<a class="table-link  " href="javascript:;" data-title="เปิดใช้งาน"  data-toggle="tooltip" data-trigger="hover" onclick="setActive(\'' + data + '\')"><i class="fa fa-check"></i></a>';
+                                var inactive =
+                                    '<a class="table-link font-grey-salsa" href="javascript:;" data-title="ปิดใช้งาน"  data-toggle="tooltip" data-trigger="hover" onclick="setInactive(\'' + data + '\')")><i class="fa fa-times"></i></a>';
+
+                                if (row.isActive) {
+                                    return '<div class="row-actions">' + inactive + remove + modify + '</div>';
+                                } else {
+                                    return '<div class="row-actions">' + active + remove + '</div>';
+                                }
+                            }
+                        }
+                    ],
+                "createdRow": function(row, data, dataIndex) {
+                    $(row).find('[data-toggle="tooltip"]').tooltip();
+                }
+            });
+
+            $('#sku-table tfoot tr').appendTo('#sku-table thead');
+
+            $('.filterText').keyup(function() {
+                $('#sku-table').dataTable()._fnAjaxUpdate();
+            });
+        }(jQuery));
+
+        function reloadRow() {
+            $("#sku-table").DataTable().ajax.reload();
+        }
+    </script>
+}

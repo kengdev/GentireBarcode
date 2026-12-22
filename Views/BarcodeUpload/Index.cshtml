@@ -1,0 +1,180 @@
+@model GenTireBarcode.Controllers.BarcodeUploadPageViewModel
+@{
+    ViewData["Title"] = "อัปโหลดข้อมูลยางต้นทาง";
+    ViewData["ActiveMenu"] = "BatchFile";
+}
+@section Styles {
+    <link href="/css/upload/jquery.fileupload.css" rel="stylesheet" type="text/css" />
+    <link href="/css/upload/jquery.fileupload-ui.css" rel="stylesheet" type="text/css" />
+}
+<!-- BEGIN PAGE BAR -->
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">หน้าหลัก</a>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>นำเข้าไฟล์บาร์โค้ด</span>
+        </li>
+    </ul>
+</div>
+
+<div class="row">
+    <div class="col-md-12 col-lg-12">
+        <!-- BEGIN SAMPLE TABLE PORTLET-->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fal fa-file-excel font-green"></i>
+                    <span class="caption-subject font-green bold uppercase">Batch file</span>
+                </div>
+                <div class="actions">
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="container py-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="rounded-3 bg-primary bg-opacity-10 p-3 text-primary">
+                            <i class="bi bi-file-earmark-spreadsheet fs-3"></i>
+                        </div>
+                    </div>
+
+                    @if (TempData["UploadSuccess"] is string success)
+                    {
+                        <div class="alert alert-success" role="status">@success</div>
+                    }
+
+                    @if (TempData["UploadError"] is string uploadError)
+                    {
+                        <div class="alert alert-danger" role="alert">@uploadError</div>
+                    }
+
+                    @if (Model.Errors.Count > 0)
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            <div class="fw-bold mb-2">ไม่สามารถนำเข้าไฟล์ได้</div>
+                            <ul class="mb-0">
+                                @foreach (var error in Model.Errors.Take(20))
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <form asp-controller="BarcodeUpload" asp-action="Index" method="post"
+                                  enctype="multipart/form-data" id="uploadForm">
+                                @Html.AntiForgeryToken()
+
+                                <div class="form-group">
+                                    <label for="VendorId">ผู้ส่งสินค้า</label>
+
+                                    <select id="VendorId" name="VendorId" class="form-control" required>
+                                        <option value="">-- เลือกผู้ส่งสินค้า --</option>
+
+                                        @foreach (var vendor in Model.Vendors)
+                                        {
+                                            <option value="@vendor.Value"
+                                                    selected="@(vendor.Value == Model.VendorId?.ToString())">
+                                                @vendor.Text
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <label asp-for="ExcelFile" class="form-label fw-semibold">
+                                    เลือกไฟล์ Excel (.xlsx)
+                                </label>
+                                <input asp-for="ExcelFile" class="form-control form-control-lg" type="file" accept=".xlsx" required id="excelFile" />
+
+                                <br />
+                                <div class="form-text mt-2">ขนาดไม่เกิน 10 MB รองรับข้อมูลสูงสุด 50,000 แถว</div>
+
+                                <div class="bg-light rounded-3 p-3 mt-4">
+                                    <div class="small text-muted mt-2">
+                                        อัปโหลดเสร็จจะอยู่สถานะ UPLOADED ยังไม่เพิ่มสต๊อก จนกว่าจะกดยืนยันรับเข้าสต๊อก
+                                    </div>
+                                </div>
+                                <br />
+                                <div class="d-flex justify-content-end mt-4 text-right">
+                                    <button type="submit" class="btn btn-primary px-4" id="submitButton">
+                                        <i class="bi bi-cloud-arrow-up me-1"></i> อัปโหลดข้อมูล
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    
+
+                    <div class="card border-0 shadow-sm mt-4">
+                        <div class="card-body">
+                            <h5>ไฟล์ที่อัปโหลดล่าสุด</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>ชื่อไฟล์ / บริษัท</th>
+                                            <th>จำนวน</th>
+                                            <th>สถานะ</th>
+                                            <th>ดำเนินการ</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        @foreach (var row in Model.RecentUploads)
+                                        {
+                                            <tr>
+                                                <td>@row.FileName <div class="small text-muted">@row.CompanyName</div></td>
+                                                <td>@row.TotalQty.ToString("N0") เส้น</td>
+                                                <td>@row.Status</td>
+                                                <td>
+                                                    @if (row.Status == "UPLOADED" && row.CompanyName != "(ไม่ระบุบริษัท)")
+                                                    {
+                                                        <form asp-controller="BarcodeUpload" asp-action="PostUpload"
+                                                              asp-route-uploadId="@row.UploadId" method="post"
+                                                              onsubmit="return confirm('ยืนยันนำไฟล์นี้เข้าสต๊อก? เมื่อยืนยันแล้วจะมีประวัติ IN และไม่สามารถยืนยันซ้ำได้');">
+                                                            @Html.AntiForgeryToken()
+                                                            <button type="submit" class="btn btn-sm btn-success">ยืนยันรับเข้าสต๊อก</button>
+                                                        </form>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">-</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById('uploadForm');
+            const fileInput = document.getElementById('excelFile');
+            const submit = document.getElementById('submitButton');
+            form.addEventListener('submit', (e) => {
+                if (!fileInput.files.length) return;
+                if (fileInput.files[0].size > 10 * 1024 * 1024) {
+                    e.preventDefault();
+                    alert('ไฟล์มีขนาดเกิน 10 MB');
+                    return;
+                }
+                submit.disabled = true;
+                submit.textContent = 'กำลังตรวจสอบและบันทึก...';
+            });
+        })();
+    </script>
+}

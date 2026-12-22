@@ -1,0 +1,162 @@
+﻿@model GenTireBarcode.Models.SKUCreateModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    var savedMessage = TempData["SkuSaved"] as string;
+    var alertMessage = ViewData["SkuAlertMessage"] as string ?? savedMessage;
+    var alertType = ViewData["SkuAlertType"] as string ?? "success";
+
+    var alertClass = alertType switch
+    {
+        "warning" => "alert-warning sku-alert-warning",
+        "danger" => "alert-danger sku-alert-danger",
+        _ => "alert-success sku-alert-success"
+    };
+
+    var alertRole = alertType == "success" ? "status" : "alert";
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">หน้าหลัก</a>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>สินค้า</span>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>ทำรายการ</span>
+        </li>
+    </ul>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(alertMessage))
+{
+    <div class="alert sku-alert @alertClass" role="@alertRole">
+        @alertMessage
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-12 col-lg-12">
+        <!-- BEGIN SAMPLE TABLE PORTLET-->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <span class="caption-subject font-green bold uppercase">ทำรายการ SKU</span>
+                </div>
+                <div class="actions">
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form asp-controller="SKU" asp-action="Create" method="post" role="form">
+                    <div class="form-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="form-group">
+                            <label asp-for="SkuCode" class="form-label"></label>
+                            <input asp-for="SkuCode" class="form-control" maxlength="50" required />
+                            <span asp-validation-for="SkuCode" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="ProductName" class="form-label"></label>
+                            <input asp-for="ProductName" class="form-control" maxlength="250" required />
+                            <span asp-validation-for="ProductName" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="BrandId" class="form-label"></label>
+                            <select class="form-control form-select" asp-for="BrandId" asp-items="Model.Brands" required
+                                    data-patterns-url="@Url.Action("Patterns", "SKU")">
+                                <option value="">เลือกแบรนด์</option>
+                            </select>
+                            <span asp-validation-for="BrandId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="TireSize" class="form-label"></label>
+                            <input asp-for="TireSize" class="form-control" maxlength="50"
+                                   list="sku-sizes" autocomplete="off" required />
+                            <datalist id="sku-sizes">
+                                @foreach (var size in Model.Sizes)
+                                {
+                                    <option value="@size"></option>
+                                }
+                            </datalist>
+                            <span asp-validation-for="TireSize" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label asp-for="Pattern" class="form-label"></label>
+                            <input asp-for="Pattern" class="form-control" maxlength="100"
+                                   list="sku-patterns" autocomplete="off" required />
+                            <datalist id="sku-patterns">
+                                @foreach (var pattern in Model.Patterns)
+                                {
+                                    <option value="@pattern"></option>
+                                }
+                            </datalist>
+                            <div id="pattern-status" class="form-text" role="status"></div>
+                            <span asp-validation-for="Pattern" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn blue">Submit</button>
+                        <button type="button" class="btn default">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script>
+        const successAlert = document.querySelector('.sku-alert-success');
+
+        if (successAlert) {
+            setTimeout(() => successAlert.remove(), 4000);
+        }
+
+        (() => {
+            const brand = document.getElementById('BrandId');
+            const pattern = document.getElementById('Pattern');
+            const options = document.getElementById('sku-patterns');
+            const status = document.getElementById('pattern-status');
+            let currentRequest;
+
+            brand.addEventListener('change', async () => {
+                currentRequest?.abort();
+                pattern.value = '';
+                options.replaceChildren();
+                status.textContent = '';
+
+                if (!brand.value) return;
+
+                const request = new AbortController();
+                currentRequest = request;
+                const url = new URL(brand.dataset.patternsUrl, document.baseURI);
+                url.searchParams.set('brandId', brand.value);
+
+                try {
+                    const response = await fetch(url, { signal: request.signal });
+                    if (!response.ok) throw new Error('Pattern lookup failed');
+
+                    const values = await response.json();
+                    if (request.signal.aborted) return;
+
+                    options.replaceChildren(
+                        ...values.map(value => new Option(value, value))
+                    );
+                } catch (error) {
+                    if (!request.signal.aborted) {
+                        status.textContent = 'โหลดรายการ Pattern ไม่สำเร็จ ยังพิมพ์เองได้';
+                    }
+                }
+            });
+        })();
+    </script>
+}

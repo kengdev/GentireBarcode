@@ -1,0 +1,484 @@
+﻿@using System
+@using System.Linq
+@model GenTireBarcode.Models.StockInScanPage
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@section Styles {
+    <style>
+        .style-scanout {
+            border-radius: 5px !important;
+            border: 1px solid #ccc;
+            padding: 10px 7px 7px 15px;
+            margin-top: 5px;
+        }
+        .scanout-left-wrapper {
+            padding-right: 5px !important;
+        }
+
+        .scanout-right-wrapper {
+            padding-left: 0 !important;
+        }
+        .skuScan {
+            font-size: 18px;
+            margin:10px 15px 0 0;
+        }
+        .scanQty{
+            margin:0;
+            font-size:40px;
+        }
+        .remaining{
+            margin-top:-6px;
+            font-size:16px;
+        }
+        .form-group{
+            margin:0!important;
+        }
+
+        .progress{
+            margin:0 0 5px 0;
+        }
+        .table{
+            border:1px solid #e9edef;
+        }
+        .table th{
+            font-size:13px!important;
+            background-color:#e5e5e5;
+        }
+        .table td{
+            padding-left:15px!important;
+            font-size:13px!important;
+        }
+
+        .scan-table-scroll {
+            margin-top:5px;
+            max-height: 280px;
+            overflow: auto;
+            border-radius:5px!important;
+        }
+
+            .scan-table-scroll > .table {
+                margin-bottom: 0;
+            }
+
+                .scan-table-scroll > .table > thead > tr > th {
+                    position: sticky;
+                    top: 0;
+                    z-index: 1;
+                    background-color: #eaf2ee;
+                }
+
+        .scan-confirm-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+            padding: 14px 16px;
+            background-color: #edf5f0;
+        }
+
+            .scan-confirm-bar strong {
+                font-size: 18px;
+            }
+
+        .scan-confirm-form {
+            margin: 0;
+        }
+    </style>
+}
+
+@{
+    ViewData["Title"] = "รับสินค้าเข้าคลัง";
+    ViewData["ActiveMenu"] = "ScanIn";
+
+    var totalScanned = Model.Lines.Sum(s => s.ScannedQty);
+    var isConfirmed = Model.IsConfirmed;
+
+    var selectedLine = Model.Lines.FirstOrDefault(
+        line => line.SkuId == Model.SelectedSkuId)
+        ?? Model.Lines.FirstOrDefault();
+
+    var progress = selectedLine is null || selectedLine.ExpectedQty <= 0
+        ? 0
+        : (int)Math.Min(
+            100m, 100m * selectedLine.ScannedQty / selectedLine.ExpectedQty);
+
+    var progressWidth = $"{progress}%";
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">หน้าหลัก</a>
+            <i class="fa fa-circle" aria-hidden="true"></i>
+        </li>
+        <li><span>รับเข้าคลัง</span></li>
+    </ul>
+</div>
+
+<h1 class="page-title">
+    <i class="fad fa-barcode-scan" aria-hidden="true"></i>
+    Scan IN - รับยางเข้าคลัง
+    <br />
+    <small class="font-green bold">เลขที่เอกสาร @Model.DocumentNo</small>
+</h1>
+
+@if (TempData["ScanError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (!Model.IsConfirmed)
+{
+    <div class="row">
+        <div class="col-md-12">
+            <div class="style-scanout">
+                <form id="add-sku-form"
+                      asp-controller="ScanIn"
+                      asp-action="AddSku"
+                      asp-route-id="@Model.ReceiptId"
+                      method="post"
+                      data-search-url="@Url.Action("SearchSku", "ScanIn")">
+
+                    <input type="hidden" id="add-sku-id" name="skuId" />
+
+                    <div style="width:50%;display:inline-block">
+                        <div class="form-group">
+                            <label for="SkuDetail" class="font-sm">
+                                ค้นหาสินค้า (SKU)
+                            </label>
+                            <input id="SkuDetail" type="text"
+                                   class="form-control input-sm"
+                                   list="sku-results"
+                                   placeholder="พิมพ์รหัส SKU หรือชื่อสินค้า"
+                                   aria-describedby="sku-search-status"
+                                   maxlength="250"
+                                   autocomplete="off"
+                                   autofocus="@(selectedLine is null)"
+                                   required />
+                            <datalist id="sku-results"></datalist>
+                            <small id="sku-search-status" class="help-block"
+                                   role="status"></small>
+                        </div>
+                    </div>
+                    <div style="width:20%;display:inline-block;">
+                        <div class="form-group">
+                             <label for="Qty" class="font-sm">จำนวนตามเอกสาร</label>
+                            <input id="Qty" name="expectedQty" type="number"
+                                   class="form-control input-sm"
+                                   min="1" max="2147483647" step="1" required />
+
+                        </div>
+                    </div>
+                    <div style="width:5%;display:inline-block;">
+                        <button class="btn btn-sm blue" type="submit" style="margin-bottom:2px;">
+                            <i class="fal fa-plus" aria-hidden="true"></i>
+                            เพิ่ม SKU เข้ารายการ
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-7 scanout-left-wrapper">
+        <div class="style-scanout">
+            @if (Model.IsConfirmed)
+            {
+                <div class="alert alert-info" role="status">ใบรับเข้านี้ยืนยันแล้ว</div>
+            }
+            else if (selectedLine is null)
+            {
+                <div class="alert alert-info" role="status">
+                    กรุณาเพิ่ม SKU เข้ารายการก่อนเริ่มสแกน
+                </div>
+            }
+            else
+            {
+                <form asp-controller="ScanIn"
+                      asp-action="SaveScan"
+                      asp-route-id="@Model.ReceiptId"
+                      method="post"
+                      class="form-horizontal">
+
+                    <div class="form-group">
+                        <label for="scan-sku" class="font-sm col-md-3 control-label">
+                            SKU ที่กำลังสแกน
+                        </label>
+                        <div class="col-md-9">
+                            <select id="scan-sku" name="skuId"
+                                    class="form-control input-sm" required>
+                                @foreach (var line in Model.Lines)
+                                {
+                                    <option value="@line.SkuId"
+                                            selected="@(line.SkuId == selectedLine.SkuId)">
+                                        @line.SkuCode | @line.ProductName
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="scan-dot" class="font-sm col-md-3 control-label">
+                            DOT (ถ้ามี)
+                        </label>
+                        <div class="col-md-9">
+                            <input id="scan-dot" name="dotCode" value="@Model.DotCode"
+                                   class="form-control input-sm"
+                                   inputmode="numeric" maxlength="4"
+                                   autocomplete="off" placeholder="เช่น 3526" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="scan-barcode" class="font-sm col-md-3 control-label">
+                            บาร์โค้ด
+                        </label>
+                        <div class="col-md-9">
+                            <input id="scan-barcode" name="barcode"
+                                   class="form-control input-sm"
+                                   maxlength="100" autocomplete="off"
+                                   required autofocus />
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top:3px!important">
+                        <div class="col-md-9 col-md-offset-3 text-right">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                บันทึกสแกน
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-5 scanout-right-wrapper">
+        <div class="style-scanout" style="padding-top:0px;">
+
+                @if (selectedLine is null)
+                {
+                    <p style="margin-bottom:42px;color:red;font-weight:bold;">ยังไม่มี SKU ในใบรับเข้า</p>
+                }
+                else
+                {
+                    var remaining = selectedLine.ExpectedQty - selectedLine.ScannedQty;
+
+                    <p class="text-muted skuScan">@selectedLine.SkuCode</p>
+                    <h2 class="bold scanQty">
+                        @($"{selectedLine.ScannedQty}/{selectedLine.ExpectedQty} เส้น")
+                    </h2>
+
+                    @if (remaining > 0)
+                    {
+                        <p class="bold font-grey-cascade remaining">ขาดอีก @remaining เส้น</p>
+                    }
+                    else if (remaining < 0)
+                    {
+                        <p class="bold text-danger remaining">เกินยอดเอกสาร @(-remaining) เส้น</p>
+                    }
+                    else
+                    {
+                        <p class="bold font-green remaining">ครบตามเอกสาร</p>
+                    }
+
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-info"
+                             role="progressbar"
+                             aria-label="สัดส่วนที่สแกนแล้ว"
+                             aria-valuenow="@progress"
+                             aria-valuemin="0"
+                             aria-valuemax="100"
+                             style="width: @progressWidth">
+                            <span class="sr-only">@progressWidth</span>
+                        </div>
+                    </div>
+                }
+    </div>
+</div>
+</div>
+
+<div class="scan-table-scroll">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th scope="col">รหัส SKU</th>
+                <th scope="col">รายละเอียด</th>
+                <th scope="col">สแกนแล้ว/ตามเอกสาร</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Lines.Count == 0)
+            {
+                <tr>
+                    <td colspan="3" class="text-center text-muted">
+                        ยังไม่มีรายการสินค้า
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        <td>@line.SkuCode</td>
+                        <td>@line.ProductName</td>
+                        <td>
+                            @($"{line.ScannedQty}/{line.ExpectedQty} เส้น")
+                            @if (line.ScannedQty > line.ExpectedQty)
+                            {
+                                <span class="text-danger">เกินยอด</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+<div class="scan-confirm-bar">
+    <div>
+        <strong class="font-green">
+            สแกนแล้วทั้งหมด @totalScanned.ToString("N0") เส้น
+        </strong>
+
+        @if (!isConfirmed && totalScanned > 0)
+        {
+            <div class="text-muted">
+                เมื่อยืนยัน ระบบจะลงสต๊อกและปิดการสแกนของใบนี้
+            </div>
+        }
+    </div>
+
+    @if (isConfirmed)
+    {
+        <span class="label label-success">รับเข้าคลังแล้ว</span>
+    }
+    else if (totalScanned > 0)
+    {
+        <form asp-action="Confirm"
+              asp-route-id="@Model.ReceiptId"
+              asp-antiforgery="true"
+              method="post"
+              class="scan-confirm-form">
+            <button type="submit" class="btn green">
+                ยืนยันรับเข้าคลัง
+            </button>
+        </form>
+    }
+</div>
+
+@section scripts
+{
+    <script>
+        (() => {
+            const addForm = document.getElementById('add-sku-form');
+
+            if (addForm) {
+                const search = document.getElementById('SkuDetail');
+                const skuId = document.getElementById('add-sku-id');
+                const results = document.getElementById('sku-results');
+                const status = document.getElementById('sku-search-status');
+
+                let timer;
+                let request;
+                const matches = new Map();
+
+                function selectMatch() {
+                    const match = matches.get(search.value.trim().toUpperCase());
+                    skuId.value = match?.skuId ?? '';
+                    return Boolean(match);
+                }
+
+                search.addEventListener('input', () => {
+                    clearTimeout(timer);
+                    request?.abort();
+                    search.setCustomValidity('');
+                    status.textContent = '';
+
+                    if (selectMatch()) return;
+
+                    matches.clear();
+                    results.replaceChildren();
+
+                    const term = search.value.trim();
+                    if (term.length < 2) return;
+
+                    timer = setTimeout(async () => {
+                        const current = new AbortController();
+                        request = current;
+
+                        try {
+                            const url = new URL(
+                                addForm.dataset.searchUrl, document.baseURI);
+                            url.searchParams.set('term', term);
+
+                            const response = await fetch(url, {
+                                signal: current.signal
+                            });
+
+                            if (!response.ok) throw new Error('SKU search failed');
+
+                            const items = await response.json();
+                            if (current.signal.aborted) return;
+
+                            for (const item of items) {
+                                matches.set(item.skuCode.toUpperCase(), item);
+
+                                const option = document.createElement('option');
+                                option.value = item.skuCode;
+                                option.label = item.productName;
+                                results.appendChild(option);
+                            }
+
+                            const matched = selectMatch();
+                            status.textContent = matched
+                                ? ''
+                                : items.length
+                                    ? 'เลือก SKU จากผลค้นหา'
+                                    : 'ไม่พบ SKU ที่ตรงกับคำค้น';
+                        } catch {
+                            if (!current.signal.aborted) {
+                                status.textContent =
+                                    'ค้นหา SKU ไม่สำเร็จ กรุณาลองอีกครั้ง';
+                            }
+                        }
+                    }, 250);
+                });
+
+                addForm.addEventListener('submit', event => {
+                    if (selectMatch()) return;
+
+                    event.preventDefault();
+                    search.setCustomValidity('กรุณาเลือก SKU จากผลค้นหา');
+                    search.reportValidity();
+                });
+            }
+
+            const scanSku = document.getElementById('scan-sku');
+            const dot = document.getElementById('scan-dot');
+            const barcode = document.getElementById('scan-barcode');
+
+            if (!scanSku || !dot || !barcode) return;
+
+            scanSku.addEventListener('change', () => {
+                const url = new URL(window.location.href);
+                url.searchParams.set('skuId', scanSku.value);
+                url.searchParams.delete('dotCode');
+                barcode.disabled = true;
+                window.location.assign(url.href);
+            });
+
+            dot.addEventListener('keydown', event => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    barcode.focus();
+                }
+            });
+        })();
+    </script>
+}
